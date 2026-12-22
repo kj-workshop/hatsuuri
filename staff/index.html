@@ -34,7 +34,7 @@ ol{margin:0 0 12px;padding-left:1.5em}ol li{margin-bottom:6px}.big{display:block
 // 空のあいだは架空の一覧で動く。受け側のURLを入れると、お店ごとのリンク（#の後ろが合言葉）で本物の一覧を読む
 const ENDPOINT='https://script.google.com/macros/s/AKfycbyhKFqMJ-_XNjvVIPYyZTBEp7kUgT64UloC6JmuYhLSHcj1lNv9C2G5kl4TtbOt67pnAQ/exec';
 const $=i=>document.getElementById(i),key=location.hash.slice(1);let all=[],tab=0,cur=null,busy=false,loading=false,withCarrier=false;const unsure=new Set;
-const demo=[['A1003','お米 5kg','見本 花子','09000000101',''],['A1007','ステンレスタンブラー','見本 太郎','09000000102',''],['A1012','ワイヤレスイヤホン','架空 さくら','09000000103',''],['A1018','お菓子詰め合わせ','架空 一郎','09000000104','2027-01-02 10:24:00']].map(([no,prize,name,tel,handed])=>({no,prize,name,tel,handed,carrier:''}));
+const demo=[['A1003','お米券','見本 花子','09000000101',''],['A1007','ステンレスタンブラー','見本 太郎','09000000102',''],['A1012','ワイヤレスイヤホン','架空 さくら','09000000103',''],['A1018','お菓子詰め合わせ','架空 一郎','09000000104','2027-01-02 10:24:00']].map(([no,prize,name,tel,handed])=>({no,prize,name,tel,handed,carrier:''}));
 const pad=n=>String(n).padStart(2,'0'),nowText=()=>{const d=new Date;return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`};
 async function send(p){if(!ENDPOINT){if(p.action==='list')return{ok:true,store:'auショップ 塩釜（見本）',carrier:false,tickets:demo.map(x=>({...x}))};const t=demo.find(x=>x.no===p.no);t.handed=p.undo?'':nowText();return{ok:true,handed:t.handed}}
  const c=new AbortController,t=setTimeout(()=>c.abort(),45000);try{const r=await fetch(ENDPOINT,{method:'POST',body:new URLSearchParams({key,...p}),signal:c.signal});return r.ok?await r.json():{ok:false,error:'busy'}}catch{return{ok:false,error:'busy'}}finally{clearTimeout(t)}}
