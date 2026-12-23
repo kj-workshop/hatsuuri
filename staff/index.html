@@ -8,11 +8,11 @@ main{max-width:560px;margin:auto;padding-bottom:40px}button,input{font:inherit;c
 #reload{flex:none;min-height:44px;padding:0 14px;border:1px solid #b9aa98;border-radius:10px;background:#fff;font-weight:700;font-size:14px}#reload:disabled{opacity:.5}
 #when{font-size:13px;color:#6b5e54;margin:0 0 8px}
 #q{width:100%;height:50px;border:1.5px solid #b9aa98;border-radius:10px;background:#fff;padding:0 13px;font-size:17px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.tabs button{min-height:46px;border:1.5px solid #b9aa98;border-radius:10px;background:#fff;font-weight:700}
+.tabs{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px;margin-top:10px}.tabs button{padding:0 4px;font-size:15px;min-height:46px;border:1.5px solid #b9aa98;border-radius:10px;background:#fff;font-weight:700}
 .tabs button[aria-pressed=true]{background:#a3160f;border-color:#a3160f;color:#fff}
 #list{list-style:none;margin:0;padding:12px 16px;display:grid;gap:10px}#list button{width:100%;text-align:left;background:#fff;border:1px solid #ddd3c6;border-radius:12px;padding:12px 14px;display:block}
 .no{font:800 21px ui-monospace,Menlo,monospace;color:#a3160f}.prize{font-weight:700;font-size:17px;overflow-wrap:anywhere}.sub{font-size:14px;color:#5d5149;overflow-wrap:anywhere}
-.tag{font-size:13px;font-weight:700;border-radius:6px;padding:2px 9px;background:#fdeecb;color:#6b4300;white-space:nowrap}.tag.done{background:#e2e7e3;color:#33513d}
+.tag{font-size:13px;font-weight:700;border-radius:6px;padding:2px 9px;background:#fdeecb;color:#6b4300;white-space:nowrap}.tag.done{background:#e2e7e3;color:#33513d}.tag.ship{background:#dde8f7;color:#1d4176}#shipnote{background:#dde8f7;color:#1d4176;font-weight:700;border-radius:10px;padding:10px 12px;margin:10px 0 0}
 #msg{padding:26px 22px;text-align:center;white-space:pre-line}
 dialog{width:min(94%,440px);border:0;border-radius:16px;padding:18px;color:inherit;max-height:94svh}dialog::backdrop{background:#2b2320aa}
 dl{margin:8px 0 12px}dl div{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #eee5da}dt{flex:none;width:5.6em;color:#6b5e54;font-size:14px}dd{margin:0;font-weight:700;overflow-wrap:anywhere}
@@ -24,42 +24,43 @@ ol{margin:0 0 12px;padding-left:1.5em}ol li{margin-bottom:6px}.big{display:block
 </style>
 <main><p id="demo" style="margin:0">試作：表示されるお名前と番号は、すべて架空です</p>
 <div class="top"><div class="row"><h1 id="store">当選者一覧</h1><button id="reload">最新にする</button></div><p id="when"></p>
-<div id="tools" hidden><input id="q" type="search" autocomplete="off" aria-label="さがす" placeholder="引換番号・電話番号・お名前でさがす"><div class="tabs"><button id="t0" aria-pressed="true"></button><button id="t1" aria-pressed="false"></button></div></div></div>
+<div id="tools" hidden><input id="q" type="search" autocomplete="off" aria-label="さがす" placeholder="引換番号・電話番号・お名前でさがす"><div class="tabs"><button id="t0" aria-pressed="true"></button><button id="t1" aria-pressed="false"></button><button id="t2" aria-pressed="false"></button></div></div></div>
 <p id="msg" role="status">読み込んでいます…</p><ul id="list"></ul></main>
 <dialog id="d" aria-labelledby="dno"><div class="row"><span class="no" id="dno"></span><span class="tag" id="dtag"></span></div>
 <dl><div><dt>景品</dt><dd id="dprize"></dd></div><div><dt>お名前</dt><dd id="dname"></dd></div><div><dt>電話番号</dt><dd id="dtel"></dd></div><div id="dc"><dt>携帯会社</dt><dd id="dcarrier"></dd></div></dl>
-<div id="steps"><ol><li>お客様の引換券の画面で、番号と景品が同じか見る</li><li>下のボタンで1回電話し、お客様のスマホが鳴るか確かめる</li><li>景品を渡して「渡した」を押す</li></ol><a class="big" id="call">電話をかける</a><button class="big" id="give">渡した</button></div>
+<p id="shipnote" hidden>発送を希望されたお客様です。店頭では景品を渡さないでください。</p><div id="steps"><ol><li>お客様の引換券の画面で、番号と景品が同じか見る</li><li>下のボタンで1回電話し、お客様のスマホが鳴るか確かめる</li><li>景品を渡して「渡した」を押す</li></ol><a class="big" id="call">電話をかける</a><button class="big" id="give">渡した</button></div>
 <p id="note" role="alert"></p><button class="big" id="undo">まちがえて押した時は、元に戻す</button><button class="big" id="close">閉じる</button></dialog>
 <script>
 // 空のあいだは架空の一覧で動く。受け側のURLを入れると、お店ごとのリンク（#の後ろが合言葉）で本物の一覧を読む
 const ENDPOINT='https://script.google.com/macros/s/AKfycbyhKFqMJ-_XNjvVIPYyZTBEp7kUgT64UloC6JmuYhLSHcj1lNv9C2G5kl4TtbOt67pnAQ/exec';
 const $=i=>document.getElementById(i),key=location.hash.slice(1);let all=[],tab=0,cur=null,busy=false,loading=false,withCarrier=false;const unsure=new Set;
-const demo=[['A1003','お米券','見本 花子','09000000101',''],['A1007','ステンレスタンブラー','見本 太郎','09000000102',''],['A1012','ワイヤレスイヤホン','架空 さくら','09000000103',''],['A1018','お菓子詰め合わせ','架空 一郎','09000000104','2027-01-02 10:24:00']].map(([no,prize,name,tel,handed])=>({no,prize,name,tel,handed,carrier:''}));
+const demo=[['A1003','お米券','見本 花子','09000000101',''],['A1007','ステンレスタンブラー','見本 太郎','09000000102',''],['A1012','ワイヤレスイヤホン','架空 さくら','09000000103',''],['A1018','お菓子詰め合わせ','架空 一郎','09000000104','2027-01-02 10:24:00'],['A1021','フェイスタオル','架空 遠方','09000000105','','発送']].map(([no,prize,name,tel,handed,way])=>({no,prize,name,tel,handed,way:way||'店頭',carrier:''}));
 const pad=n=>String(n).padStart(2,'0'),nowText=()=>{const d=new Date;return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`};
 async function send(p){if(!ENDPOINT){if(p.action==='list')return{ok:true,store:'auショップ 塩釜（見本）',carrier:false,tickets:demo.map(x=>({...x}))};const t=demo.find(x=>x.no===p.no);t.handed=p.undo?'':nowText();return{ok:true,handed:t.handed}}
  const c=new AbortController,t=setTimeout(()=>c.abort(),45000);try{const r=await fetch(ENDPOINT,{method:'POST',body:new URLSearchParams({key,...p}),signal:c.signal});return r.ok?await r.json():{ok:false,error:'busy'}}catch{return{ok:false,error:'busy'}}finally{clearTimeout(t)}}
 const time=s=>{const m=/^\d+-(\d+)-(\d+) (\d+:\d+)/.exec(s);return m?`${+m[1]}/${+m[2]} ${m[3]}`:s};
 const telText=t=>t.length===11?t.replace(/(...)(....)(....)/,'$1-$2-$3'):t;
 const plain=s=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'');
-function hits(){const q=plain($('q').value),n=q.replace(/-/g,'');return q?all.filter(t=>plain(t.no).includes(q)||plain(t.name).includes(q)||/^\d+$/.test(n)&&t.tel.includes(n)):all.filter(t=>!!t.handed===!!tab)}
+function hits(){const q=plain($('q').value),n=q.replace(/-/g,'');return q?all.filter(t=>plain(t.no).includes(q)||plain(t.name).includes(q)||/^\d+$/.test(n)&&t.tel.includes(n)):all.filter(t=>group(t)===tab)}
+const group=t=>t.way==='発送'?2:t.handed?1:0,tagOf=t=>t.way==='発送'?['tag ship','発送']:t.handed?['tag done',`渡した ${time(t.handed)}`]:['tag','まだ'];
 function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}   // お客様の入力は、必ず文字として表示する
-function draw(){const done=all.filter(t=>t.handed).length;$('t0').textContent=`これから渡す ${all.length-done}`;$('t1').textContent=`渡した ${done}`;[0,1].forEach(i=>$('t'+i).setAttribute('aria-pressed',!$('q').value.trim()&&tab===i));
- const h=hits();$('list').replaceChildren(...h.map(t=>{const b=document.createElement('button'),r=el('div','row','');r.append(el('span','no',t.no),el('span','tag'+(t.handed?' done':''),t.handed?`渡した ${time(t.handed)}`:'まだ'));b.append(r,el('div','prize',t.prize),el('div','sub',`${t.name} 様　下4けた ${t.tel.slice(-4)}`));b.onclick=()=>openOne(t);const li=document.createElement('li');li.append(b);return li}));
- $('msg').hidden=!!h.length;$('msg').textContent=$('q').value.trim()?'この店の一覧に見つかりません。\n「最新にする」を押しても出ない時は、お客様の画面の「受け取り店」をご確認ください。':tab?'まだ渡した景品はありません。':'これから渡す景品はありません。'}
+function draw(){const num=[0,0,0];all.forEach(t=>num[group(t)]++);['これから渡す','渡した','発送'].forEach((x,i)=>$('t'+i).textContent=`${x} ${num[i]}`);[0,1,2].forEach(i=>$('t'+i).setAttribute('aria-pressed',!$('q').value.trim()&&tab===i));
+ const h=hits();$('list').replaceChildren(...h.map(t=>{const b=document.createElement('button'),r=el('div','row','');r.append(el('span','no',t.no),el('span',...tagOf(t)));b.append(r,el('div','prize',t.prize),el('div','sub',`${t.name} 様　下4けた ${t.tel.slice(-4)}`));b.onclick=()=>openOne(t);const li=document.createElement('li');li.append(b);return li}));
+ $('msg').hidden=!!h.length;$('msg').textContent=$('q').value.trim()?'この店の一覧に見つかりません。\n「最新にする」を押しても出ない時は、お客様の画面の「受け取り店」をご確認ください。':tab===2?'発送を希望されたお客様はいません。':tab?'まだ渡した景品はありません。':'これから渡す景品はありません。'}
 async function load(){if(loading||busy)return;loading=true;$('reload').disabled=true;$('reload').textContent='読込中…';const r=ENDPOINT&&!key?{error:'key'}:await send({action:'list'});loading=false;$('reload').disabled=false;$('reload').textContent='最新にする';
  if(r.ok){all=r.tickets;withCarrier=r.carrier;$('store').textContent=r.store;$('when').textContent=`${new Date().getHours()}:${pad(new Date().getMinutes())} 時点`;$('tools').hidden=false;draw();if(cur&&!busy){cur=all.find(t=>t.no===cur.no)||cur;if($('d').open)paint()}return}
  if(r.error==='key'){all=[];$('list').replaceChildren();$('tools').hidden=true;$('when').textContent='';$('store').textContent='当選者一覧';$('msg').hidden=false;$('msg').textContent='このリンクでは開けません。\nお店用にお送りしたリンクから、もう一度開いてください。'}
  else if($('tools').hidden){$('msg').hidden=false;$('msg').textContent='読み込めませんでした。\n「最新にする」を押してください。'}else $('when').textContent='最新にできませんでした。前に読んだ一覧を表示しています'}
 function note(c,t){$('note').className=c;$('note').textContent=t}
-function paint(){const t=cur;$('dno').textContent=t.no;$('dtag').textContent=t.handed?`渡した ${time(t.handed)}`:'まだ';$('dtag').className='tag'+(t.handed?' done':'');$('dprize').textContent=t.prize;$('dname').textContent=t.name+' 様';$('dtel').textContent=telText(t.tel);$('dc').hidden=!withCarrier;$('dcarrier').textContent=t.carrier;$('call').href='tel:'+t.tel;$('steps').hidden=!!t.handed;$('undo').hidden=!t.handed;$('undo').textContent='まちがえて押した時は、元に戻す';sure=false}
+function paint(){const t=cur;$('dno').textContent=t.no;[$('dtag').className,$('dtag').textContent]=tagOf(t);const ship=t.way==='発送';$('shipnote').hidden=!ship;$('dprize').textContent=t.prize;$('dname').textContent=t.name+' 様';$('dtel').textContent=telText(t.tel);$('dc').hidden=!withCarrier;$('dcarrier').textContent=t.carrier;$('call').href='tel:'+t.tel;$('steps').hidden=ship||!!t.handed;$('undo').hidden=ship||!t.handed;$('undo').textContent='まちがえて押した時は、元に戻す';sure=false}
 let sure=false;
 function openOne(t){cur=t;note('','');paint();$('d').showModal();$('d').scrollTop=0}
 async function mark(undo){if(busy)return;busy=true;const t=cur,b=$(undo?'undo':'give'),w=b.textContent;b.disabled=true;b.textContent='記録しています…';$('close').disabled=true;note('','');
  const r=await send({action:'hand',no:t.no,...(undo?{undo:'1'}:{})});busy=false;b.disabled=false;b.textContent=w;$('close').disabled=false;
  if(r.ok||r.error==='already'){t.handed=r.handed;const mine=unsure.delete(t.no);paint();draw();if(r.ok||mine)note('ok',undo?'「まだ」に戻しました。':'記録しました。');else note('ng',`この引換券は ${time(r.handed)} に渡し済みです。\n景品を渡す前に、ほかのスタッフに確認してください。`)}
- else{if(!undo&&r.error==='busy')unsure.add(t.no);note('ng',r.error==='busy'?'まだ記録できていません。電波を確かめて、もう一度押してください。':'記録できませんでした。画面を閉じて「最新にする」を押してください。')}}
+ else{if(!undo&&r.error==='busy')unsure.add(t.no);note('ng',r.error==='ship'?'発送を希望されたお客様です。店頭では景品を渡さないでください。':r.error==='busy'?'まだ記録できていません。電波を確かめて、もう一度押してください。':'記録できませんでした。画面を閉じて「最新にする」を押してください。')}}
 $('give').onclick=()=>mark(false);$('undo').onclick=()=>{if(!sure){sure=true;$('undo').textContent='もう一度押すと「まだ」に戻ります';return}mark(true)};
 $('close').onclick=()=>$('d').close();$('d').addEventListener('cancel',e=>{if(busy)e.preventDefault()});$('d').onclose=()=>{cur=null};
-$('q').oninput=draw;[0,1].forEach(i=>$('t'+i).onclick=()=>{$('q').value='';tab=i;draw()});$('reload').onclick=load;
+$('q').oninput=draw;[0,1,2].forEach(i=>$('t'+i).onclick=()=>{$('q').value='';tab=i;draw()});$('reload').onclick=load;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});load();
 </script></html>
