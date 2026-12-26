@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><title>初売り抽選 当選者一覧（お店用）試作</title>
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><title>初売り抽選 当選者一覧（お店用）</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#f6f3ee;color:#2b2320;font:16px/1.6 "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
 main{max-width:560px;margin:auto;padding-bottom:40px}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
@@ -22,17 +22,17 @@ ol{margin:0 0 12px;padding-left:1.5em}ol li{margin-bottom:6px}.big{display:block
 #note{font-weight:700;border-radius:10px;margin:10px 0 0;padding:0;white-space:pre-line}#note.ok{background:#e2efe5;color:#1f5133;padding:10px 12px}#note.ng{background:#fde3df;color:#8d140d;padding:10px 12px}
 #demo{background:#26313f;color:#fff;font-size:13px;padding:6px 16px;text-align:center}
 </style>
-<main><p id="demo" style="margin:0">試作：表示されるお名前と番号は、すべて架空です</p>
+<main>
 <div class="top"><div class="row"><h1 id="store">当選者一覧</h1><button id="reload">最新にする</button></div><p id="when"></p>
 <div id="tools" hidden><input id="q" type="search" autocomplete="off" aria-label="さがす" placeholder="引換番号・電話番号・お名前でさがす"><div class="tabs"><button id="t0" aria-pressed="true"></button><button id="t1" aria-pressed="false"></button><button id="t2" aria-pressed="false"></button><button id="t3" aria-pressed="false"></button></div></div></div>
 <p id="msg" role="status">読み込んでいます…</p><ul id="list"></ul></main>
 <dialog id="d" aria-labelledby="dno"><div class="row"><span class="no" id="dno"></span><span class="tag" id="dtag"></span></div>
 <dl><div><dt>景品</dt><dd id="dprize"></dd></div><div><dt>お名前</dt><dd id="dname"></dd></div><div><dt>電話番号</dt><dd id="dtel"></dd></div><div id="dc"><dt>携帯会社</dt><dd id="dcarrier"></dd></div></dl>
-<p id="shipnote" hidden></p><div id="steps"><ol><li>お客様の引換券の画面で、番号と景品が同じか見る</li><li>下のボタンで1回電話し、お客様のスマホが鳴るか確かめる</li><li>景品を渡して「渡した」を押す</li></ol><a class="big" id="call">電話をかける</a><button class="big" id="give">渡した</button></div>
+<p id="shipnote" hidden></p><div id="steps"><ol><li>ご来店の前に、下のボタンでお電話し、ご来店の日時をうかがう</li><li>ご来店の時に、引換券の画面かSMSで、番号とお名前が同じか見る</li><li>景品を渡して「渡した」を押す</li></ol><a class="big" id="call">電話をかける</a><button class="big" id="give">渡した</button></div>
 <p id="note" role="alert"></p><button class="big" id="undo">まちがえて押した時は、元に戻す</button><button class="big" id="close">閉じる</button></dialog>
 <script>
 // 空のあいだは架空の一覧で動く。受け側のURLを入れると、お店ごとのリンク（#の後ろが合言葉）で本物の一覧を読む
-const ENDPOINT='https://script.google.com/macros/s/AKfycbwNLlu3WY6Fdv00hWzlZvY5O8mpKIsLSdpdCVkS3Y8KTFWbe934bZT9ohjsvxjZz1Mz/exec';
+const ENDPOINT='https://script.google.com/macros/s/AKfycbyCp1lqfm9vLdDmKEubfWwtwtRRIZpsHjZGVEwtSZVrfBwazKNhpIuN1FgmZxZCc865/exec';
 const $=i=>document.getElementById(i),key=location.hash.slice(1);let all=[],tab=0,cur=null,busy=false,loading=false,withCarrier=false;const unsure=new Set;
 const demo=[['A1003','お米券','見本 花子','09000000101',''],['A1007','ステンレスタンブラー','見本 太郎','09000000102',''],['A1012','ワイヤレスイヤホン','架空 さくら','09000000103',''],['A1018','お菓子詰め合わせ','架空 一郎','09000000104','2027-01-02 10:24:00'],['A1021','フェイスタオル','架空 遠方','09000000105','','発送']].map(([no,prize,name,tel,handed,way])=>({no,prize,name,tel,handed,way:way||'店頭',carrier:''}));
 const pad=n=>String(n).padStart(2,'0'),nowText=()=>{const d=new Date;return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`};
